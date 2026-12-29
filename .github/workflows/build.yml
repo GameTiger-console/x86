@@ -17,26 +17,21 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      # As in GameTiger, which has this repository in apps/x86, with the latest firmware
       - uses: actions/checkout@v7
         with:
-          repository: codetiger/GameTiger
-          path: GameTiger
-      - uses: actions/checkout@v7
-        with:
-          path: GameTiger/apps/x86
+          submodules: true
       - name: Install toolchain
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
       - name: Run tests
-        run: GameTiger/apps/x86/tests/run.sh
+        run: tests/run.sh
       - name: Fetch Pico SDK
         run: |
           git clone --depth 1 -b "$PICO_SDK_VERSION" https://github.com/raspberrypi/pico-sdk "$RUNNER_TEMP/pico-sdk"
           git -C "$RUNNER_TEMP/pico-sdk" submodule update --init --depth 1 lib/tinyusb
       - name: Build x86.tiger
-        run: PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" sh GameTiger/apps/x86/build.sh "$RUNNER_TEMP/x86"
+        run: PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" sh build.sh "$RUNNER_TEMP/x86"
       - if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v7
         with:

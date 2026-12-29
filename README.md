@@ -1,6 +1,6 @@
 # PC emulator
 
-This runs PC systems from MS-DOS and Windows 95 to current kinds of Linux with 32 bits. It is an experiment: small systems can be used, and large ones start, but take hours or days, as almost all of their memory is on the SD card. It is a separate `.tiger` program in the same slot as Doom: it sets up the display and the buttons on its own, uses the SD driver of the firmware, and returns to it through the watchdog note.
+This runs PC systems from MS-DOS and Windows 95 to current kinds of Linux with 32 bits. It is an experiment: small systems can be used, and large ones start, but take hours or days, as almost all of their memory is on the SD card. It is a separate `.tiger` program in the same slot as Doom: it sets up the display and the buttons on its own, uses the SD driver of the [GameTiger SDK](https://github.com/GameTiger-console/sdk), and returns to the firmware through the watchdog note.
 
 The processor and the chips come from [tiny386](https://github.com/hchunhui/tiny386), with the changes listed in [its folder](tiny386/README.md), and the BIOS is [SeaBIOS](bios/README.md). The emulated machine has:
 
@@ -19,7 +19,7 @@ The entry *PC Emulator* of the main firmware lists them, in the same list as
 the games of the other emulators. B goes back to the menu. Opening an image
 copies `x86.tiger` to the flash, unless it is still there, shows the keys, and
 starts the application with the CRC-32 of the path of the image in a watchdog
-register (`firmware/src/engine/applink.h`). When the application ends, the list
+register (`sdk/src/engine/applink.h`). When the application ends, the list
 opens again.
 
 Images of floppy disks with up to 2.88 MB work as well. A CD is alone in its PC, so systems on it cannot be installed. **Changes are written to the image**, so keep a copy, and shut the system down as on a real PC (`shutdown` or `sync` in ELKS).
@@ -66,16 +66,16 @@ To stop, use *Shut Down* in Windows and wait for "It's now safe to turn off your
 
 ## Building
 
-This repository is a submodule of [GameTiger](https://github.com/codetiger/GameTiger), in `apps/x86`, and you build it there. It uses the SD driver, FatFs and other parts of the firmware, and needs what the firmware needs, see the [Developer Guide](https://github.com/codetiger/GameTiger/blob/main/docs/dev_guide.md).
+The PC emulator uses the [GameTiger SDK](https://github.com/GameTiger-console/sdk), in the submodule `sdk`: the board, the driver for the card with FatFs, the fonts of the menus, the linker script for the slot of the program, and `tools/pack.py`, which makes `x86.tiger` with the keys in `keys.txt`. It needs what the firmware of [GameTiger](https://github.com/codetiger/GameTiger) needs, see its [Developer Guide](https://github.com/codetiger/GameTiger/blob/main/docs/dev_guide.md). GameTiger also has this repository as its submodule `apps/x86`.
 
 ```sh
-git clone --recurse-submodules https://github.com/codetiger/GameTiger   # Or in a clone: git submodule update --init apps/x86
-cd GameTiger/apps/x86
+git clone --recurse-submodules https://github.com/GameTiger-console/x86   # Or in a clone: git submodule update --init sdk
+cd x86
 PICO_SDK_PATH=/path/to/pico-sdk ./build.sh   # writes build/x86.tiger, for the folder apps on the card
 tests/run.sh                                 # on the computer
 ```
 
-GitHub Actions runs the tests and builds `x86.tiger` with the latest GameTiger, for every push to `main` and every pull request. Pushing a tag such as `v1.0.0` also publishes a release with `x86.tiger`.
+GitHub Actions runs the tests and builds `x86.tiger`, for every push to `main` and every pull request. Pushing a tag such as `v1.0.0` also publishes a release with `x86.tiger`.
 
 `tests/pc_test.cpp` can also start an image on the computer, type into it, and save a picture of its graphics. The number is the limit in million instructions for each step:
 
@@ -124,4 +124,4 @@ The console runs about half a million instructions per second, and with a fast c
 
 ## License
 
-The PC emulator is under the [MIT license](LICENSE), like the firmware of GameTiger. [tiny386](tiny386/README.md) is under the BSD-3-Clause license, with some files under MIT as noted in them, and [SeaBIOS](bios/README.md) under the LGPL-3.0.
+The PC emulator is under the [MIT license](LICENSE), like the firmware of GameTiger and the GameTiger SDK in `sdk`, which lists the licenses of its parts. [tiny386](tiny386/README.md) is under the BSD-3-Clause license, with some files under MIT as noted in them, and [SeaBIOS](bios/README.md) under the LGPL-3.0.

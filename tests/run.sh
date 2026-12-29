@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT
 CHECKS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all"
-FOLDERS="-I. -Isrc -I../../firmware/third_party -I../../firmware/src -I../../firmware/assets"
+FOLDERS="-I. -Isrc -Isdk/third_party -Isdk/src -Isdk/assets"
 FLAGS="-std=c++17 -Wall -Wextra $FOLDERS"
 # As in CMakeLists.txt
 PARTS="-DI386_ENABLE_FPU -DI386_ENABLE_MMX -DI386_ENABLE_SSE -DI386_ENABLE_SSE2"

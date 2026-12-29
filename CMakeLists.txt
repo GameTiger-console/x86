@@ -1,8 +1,13 @@
 cmake_minimum_required(VERSION 3.13)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
+# The GameTiger SDK: the board, the driver for the card, the fonts and the slot for programs
+set(SDK ${CMAKE_CURRENT_LIST_DIR}/sdk)
+if(NOT EXISTS ${SDK}/src/engine/applink.h)
+    message(FATAL_ERROR "The submodule sdk is missing. Run: git submodule update --init sdk")
+endif()
 set(PICO_BOARD gametiger_rp2040)
-list(APPEND PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/../../firmware/boards)
+list(APPEND PICO_BOARD_HEADER_DIRS ${SDK}/boards)
 include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 project(gametiger_x86 LANGUAGES C CXX ASM)
 pico_sdk_init()
@@ -14,17 +19,17 @@ set(CPU_PARTS PICO_ON_DEVICE I386_ENABLE_FPU I386_ENABLE_MMX I386_ENABLE_SSE I38
 add_executable(gametiger_x86
     src/main.cpp src/platform.cpp src/storage.cpp src/ram.cpp src/spareflash.cpp src/input.cpp src/display.cpp src/picture.cpp src/guestmem.cpp src/bios.S
     tiny386/fpu.c tiny386/i8042.c tiny386/i8254.c tiny386/i8259.c tiny386/ide.c tiny386/misc.c tiny386/pc.c tiny386/pci.c tiny386/pcspk.c tiny386/vga.c tiny386/vgafont.c
-    ../../firmware/src/drivers/sdbus.cpp
-    ../../firmware/src/drivers/sdcard.cpp
-    ../../firmware/src/engine/storage.cpp
-    ../../firmware/third_party/fatfs/ff.c
-    ../../firmware/third_party/fatfs/ffunicode.c)
-target_include_directories(gametiger_x86 PRIVATE . src ../../firmware/src ../../firmware/assets ../../firmware/third_party)
+    ${SDK}/src/drivers/sdbus.cpp
+    ${SDK}/src/drivers/sdcard.cpp
+    ${SDK}/src/engine/storage.cpp
+    ${SDK}/third_party/fatfs/ff.c
+    ${SDK}/third_party/fatfs/ffunicode.c)
+target_include_directories(gametiger_x86 PRIVATE . src ${SDK}/src ${SDK}/assets ${SDK}/third_party)
 target_link_libraries(gametiger_x86 pico_stdlib hardware_spi hardware_pio hardware_dma hardware_watchdog hardware_vreg hardware_flash)
 target_compile_options(gametiger_x86 PRIVATE -Wall -Wextra -ffunction-sections -fdata-sections)
 target_compile_definitions(gametiger_x86 PRIVATE RP2040=1 PICO_CLOCK_ADJUST_PERI_CLOCK_WITH_SYS_CLOCK=1 FF_USE_FASTSEEK=1 FF_USE_EXPAND=1 PICO_STACK_SIZE=0x1000 X86_CACHE_PAGES=${CACHE_PAGES} ${CPU_PARTS})
-pico_generate_pio_header(gametiger_x86 ${CMAKE_CURRENT_LIST_DIR}/../../firmware/src/drivers/sdbus.pio)
-pico_add_linker_script_override_path(gametiger_x86 ${CMAKE_CURRENT_LIST_DIR}/linker GLOB_FILES)
+pico_generate_pio_header(gametiger_x86 ${SDK}/src/drivers/sdbus.pio)
+pico_add_linker_script_override_path(gametiger_x86 ${SDK}/linker GLOB_FILES)
 pico_enable_stdio_usb(gametiger_x86 0)
 pico_enable_stdio_uart(gametiger_x86 0)
 pico_add_extra_outputs(gametiger_x86)

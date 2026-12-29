@@ -2,7 +2,7 @@
 
 namespace x86 {
 namespace {
-// As in color.h of the firmware: red is in the lowest bits
+// As in color.h of the GameTiger SDK: red is in the lowest bits
 constexpr uint16_t pack(uint32_t red, uint32_t green, uint32_t blue) { return red >> 3 | (green >> 2) << 5 | (blue >> 3) << 11; }
 }
 
