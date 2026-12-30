@@ -1,0 +1,15 @@
+{
+    "name": "PC Emulator",
+    "text": "Disks from the SD card",
+    "accent": "#416ba6",
+    "icon": "assets/icon.png",
+    "largeIcon": "assets/icon-large.png",
+    "keys": [
+        ["Arrows", "Choose a key"],
+        ["A", "Press the key"],
+        ["B", "Delete"],
+        ["Start", "Enter"],
+        ["Select", "Keyboard, mouse"],
+        ["Hold Select", "Leave"]
+    ]
+}

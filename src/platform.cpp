@@ -1,4 +1,5 @@
 #include "platform.h"
+#include <cstdio>
 #include <cstring>
 #include <initializer_list>
 #include "board_config.h"
@@ -291,6 +292,36 @@ void Platform::showStatus(Hints upper, Hints lower) {
         drawHints(y, kMargin, kHintsTop, lower);
         row(line);
     }
+}
+void Platform::showList(const char *title, const char *const *entries, int count, int selected, Hints hints) {
+    // As drawList in screens/romlistscreen.cpp of the firmware
+    constexpr int kTop = 32, kRowHeight = 26, kRight = kWidth - 8;
+    int first = selected - kListRows / 2;
+    if (first > count - kListRows) first = count - kListRows;
+    if (first < 0) first = 0;
+    char position[32];
+    std::snprintf(position, sizeof(position), "%d of %d", selected + 1, count);
+    window(0, kHeight);
+    for (int y = 0; y < kHeight; ++y) {
+        fill(backgroundColor.value);
+        drawText(normalFont, y, kMargin, 3, title, textColor);
+        drawText(smallFont, y, 268 - textWidth(smallFont, position), 6, position, dimColor);
+        const int number = (y - kTop) / kRowHeight, index = first + number;
+        if (y >= kTop && number < kListRows && index < count) {
+            const int top = kTop + number * kRowHeight;
+            if (index == selected) roundRect(y, 8, top, kRight - 8, kRowHeight, 7, highlightColor);
+            drawText(normalFont, y, 16, top + 1, entries[index], index == selected ? inkColor : dimColor, kRight - 8);
+        }
+        drawHints(y, kMargin, kHintsTop, hints);
+        row(line);
+    }
+}
+[[noreturn]] void Platform::restart(uint32_t volume) {
+    watchdog_hw->scratch[0] = APP_NOTE_START;
+    watchdog_hw->scratch[1] = volume;
+    watchdog_hw->scratch[2] = 0;
+    watchdog_reboot(0, 0, 0);
+    while (true) tight_loop_contents();
 }
 [[noreturn]] void Platform::returnToFirmware() {
     watchdog_hw->scratch[0] = APP_NOTE_RETURNED;

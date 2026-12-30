@@ -1,6 +1,0 @@
-Arrows	Choose a key
-A	Press the key
-B	Delete
-Start	Enter
-Select	Keyboard, mouse
-Hold Select	Leave

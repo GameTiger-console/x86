@@ -11,8 +11,8 @@ constexpr const char *kTempDir = "/x86/tmp";
 class Storage : public Disk {
 public:
     bool mount();
-    // Opens the image that was chosen in the firmware. The id is the CRC-32 of its path.
-    bool openDisk(uint32_t id);
+    // Opens an image in kDiskDir, by the name of its file
+    bool openDisk(const char *name);
     // What the image is
     bool isCd() const { return isCd_; }
     bool isFloppy() const { return sectors_ <= 5760; } // Up to 2.88 MB

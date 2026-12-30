@@ -20,11 +20,16 @@ later ${CXX:-c++} $FLAGS $CHECKS tests/ram_test.cpp -o "$BUILD/ram"
 later ${CXX:-c++} $FLAGS $CHECKS tests/input_test.cpp src/input.cpp -o "$BUILD/input"
 later ${CXX:-c++} $FLAGS $CHECKS -Wno-missing-field-initializers -Itests/host tests/ui_test.cpp -o "$BUILD/ui"
 later ${CXX:-c++} $FLAGS $CHECKS -c tests/pc_test.cpp -o "$BUILD/pc_test.o"
+mkdir "$BUILD/fatfs"
+for file in ff ffunicode; do later ${CC:-cc} -O1 -g -DFF_USE_MKFS=1 -c sdk/third_party/fatfs/$file.c -o "$BUILD/fatfs/$file.o"; done
+later ${CXX:-c++} $FLAGS $CHECKS -DFF_USE_MKFS=1 -c tests/disklist_test.cpp -o "$BUILD/fatfs/disklist_test.o"
+later ${CXX:-c++} $FLAGS $CHECKS -DFF_USE_MKFS=1 -c src/disklist.cpp -o "$BUILD/fatfs/disklist.o"
 for file in tiny386/*.c src/bios.S; do
     later ${CC:-cc} $CHECKS $WRAP $PARTS -I. -c "$file" -o "$BUILD/$(basename "$file").o"
 done
 all
 ${CXX:-c++} $CHECKS "$BUILD"/*.o -o "$BUILD/pc"
+${CXX:-c++} $CHECKS "$BUILD"/fatfs/*.o -o "$BUILD/disks"
 if [ -n "$KEEP" ]; then
     for file in tiny386/*.c src/bios.S; do later ${CC:-cc} -O2 $WRAP $PARTS -I. -c "$file" -o "$BUILD/$(basename "$file").o"; done
     later ${CXX:-c++} $FLAGS -O2 -c tests/pc_test.cpp -o "$BUILD/pc_test.o"
@@ -33,6 +38,6 @@ if [ -n "$KEEP" ]; then
 fi
 # Linux checks the use of old stack frames by default, which takes many minutes for the processor
 export ASAN_OPTIONS=detect_stack_use_after_return=0
-for name in ram input ui pc; do later "$BUILD/$name"; done
+for name in ram input ui disks pc; do later "$BUILD/$name"; done
 all
 echo "All tests of the PC passed"

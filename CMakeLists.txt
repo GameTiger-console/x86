@@ -17,7 +17,7 @@ set(CACHE_PAGES 102)
 set(CPU_PARTS PICO_ON_DEVICE I386_ENABLE_FPU I386_ENABLE_MMX I386_ENABLE_SSE I386_ENABLE_SSE2)
 
 add_executable(gametiger_x86
-    src/main.cpp src/platform.cpp src/storage.cpp src/ram.cpp src/spareflash.cpp src/input.cpp src/display.cpp src/picture.cpp src/guestmem.cpp src/bios.S
+    src/main.cpp src/platform.cpp src/disklist.cpp src/storage.cpp src/ram.cpp src/spareflash.cpp src/input.cpp src/display.cpp src/picture.cpp src/guestmem.cpp src/bios.S
     tiny386/fpu.c tiny386/i8042.c tiny386/i8254.c tiny386/i8259.c tiny386/ide.c tiny386/misc.c tiny386/pc.c tiny386/pci.c tiny386/pcspk.c tiny386/vga.c tiny386/vgafont.c
     ${SDK}/src/drivers/sdbus.cpp
     ${SDK}/src/drivers/sdcard.cpp

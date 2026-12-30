@@ -29,7 +29,12 @@ public:
     // Over the lowest lines of a picture
     static constexpr int kHintsTop = 220;
     void showHints(Hints hints);
+    // A list in the look of the firmware, with the selected entry in the middle
+    static constexpr int kListRows = 7;
+    void showList(const char *title, const char *const *entries, int count, int selected, Hints hints);
     [[noreturn]] void returnToFirmware();
+    // Starts this program again, through the firmware, see engine/applink.h
+    [[noreturn]] void restart(uint32_t volume);
 private:
     int nextLine_ = -1; // That the display expects
     void window(int top, int height);

@@ -13,14 +13,14 @@ The time of the PC follows the instructions, as if it had 10 million per second.
 
 ## Using it
 
-Copy `x86.tiger` from the [latest release](https://github.com/GameTiger-console/x86/releases/latest) to the folder `apps` on the SD card. The console finds it there on its own.
+Copy `x86.tiger` from the [latest release](https://github.com/GameTiger-console/x86/releases/latest) to the folder `apps` on the SD card. The console finds it there on its own. It needs a firmware newer than GameTiger v0.8.0.
 Place raw `.img` files of bootable hard disks, or `.iso` files of CDs, in `/x86/disks` on the SD card.
-The entry *PC Emulator* of the main firmware lists them, in the same list as
-the games of the other emulators. B goes back to the menu. Opening an image
+*PC Emulator* appears on the home screen of the firmware, with its icon. Choosing it
 copies `x86.tiger` to the flash, unless it is still there, shows the keys, and
-starts the application with the CRC-32 of the path of the image in a watchdog
-register (`sdk/src/engine/applink.h`). When the application ends, the list
-opens again.
+starts it. The emulator then lists the images itself, and checks that a PC can
+start from the chosen one. It selects the one from last time, which
+`/x86/last.txt` remembers. When the PC ends, the list opens again, and B goes
+back to the home screen.
 
 Images of floppy disks with up to 2.88 MB work as well. A CD is alone in its PC, so systems on it cannot be installed. **Changes are written to the image**, so keep a copy, and shut the system down as on a real PC (`shutdown` or `sync` in ELKS).
 
@@ -66,7 +66,7 @@ To stop, use *Shut Down* in Windows and wait for "It's now safe to turn off your
 
 ## Building
 
-The PC emulator uses the [GameTiger SDK](https://github.com/GameTiger-console/sdk), in the submodule `sdk`: the board, the driver for the card with FatFs, the fonts of the menus, the linker script for the slot of the program, and `tools/pack.py`, which makes `x86.tiger` with the keys in `keys.txt`. It needs what the firmware of [GameTiger](https://github.com/codetiger/GameTiger) needs, see its [Developer Guide](https://github.com/codetiger/GameTiger/blob/main/docs/dev_guide.md). GameTiger also has this repository as its submodule `apps/x86`.
+The PC emulator uses the [GameTiger SDK](https://github.com/GameTiger-console/sdk), in the submodule `sdk`: the board, the driver for the card with FatFs, the fonts of the menus, the linker script for the slot of the program, and `tools/pack.py`, which makes `x86.tiger` with the entry for the home screen in `app.json`: the name, the keys and the icons in `assets`. It needs what the firmware of [GameTiger](https://github.com/codetiger/GameTiger) needs, see its [Developer Guide](https://github.com/codetiger/GameTiger/blob/main/docs/dev_guide.md). GameTiger also has this repository as its submodule `apps/x86`.
 
 ```sh
 git clone --recurse-submodules https://github.com/GameTiger-console/x86   # Or in a clone: git submodule update --init sdk

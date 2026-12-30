@@ -5,6 +5,7 @@
 #include "hardware/watchdog.h"
 #include "pico/stdlib.h"
 #include "input.h"
+#include "disklist.h"
 #include "display.h"
 #include "picture.h"
 #include "platform.h"
@@ -26,6 +27,7 @@ x86::ProgramFlash spareFlash;
 x86::Display display;
 x86::Picture picture(display);
 PC *pc;
+uint32_t volume; // From the firmware, which it gets back on a restart
 
 constexpr const char *kTitle = "PC Emulator";
 constexpr int kInstructions = 1000; // At once, which takes a few milliseconds
@@ -44,6 +46,25 @@ public:
 };
 
 uint32_t now() { return to_ms_since_boot(get_absolute_time()); }
+
+// The next key that is pressed, and the arrows again while they are held
+uint8_t nextKey() {
+    constexpr uint8_t arrows = x86::Up | x86::Down | x86::Left | x86::Right;
+    constexpr uint32_t kRepeatDelay = 400, kRepeatInterval = 90;
+    static uint8_t before = 0xff; // Keys that are still held from the firmware do nothing
+    static uint32_t changed = 0, repeated = 0;
+    while (true) {
+        const uint8_t buttons = platform.buttons(), pressed = buttons & ~before;
+        const uint32_t time = now();
+        if (buttons != before) { before = buttons; changed = repeated = time; }
+        if (pressed) return pressed;
+        if ((buttons & arrows) && time - changed >= kRepeatDelay && time - repeated >= kRepeatInterval) {
+            repeated = time;
+            return buttons & arrows;
+        }
+        sleep_ms(15);
+    }
+}
 void waitForRelease() { while (platform.buttons()) sleep_ms(15); }
 
 // Waits until one of these is pressed
@@ -56,12 +77,55 @@ uint8_t waitFor(uint8_t wanted) {
     }
 }
 
-// The firmware goes back to its list of disks
+// Back to the list of disks
 [[noreturn]] void fail(const char *text) {
     storage.closeDisk();
     platform.showPage(kTitle, text, nullptr, {{"B", "Back"}});
     waitFor(x86::A | x86::B | x86::Start | x86::Select);
-    platform.returnToFirmware();
+    platform.restart(volume);
+}
+
+// Shows the images on the card until the player chooses one, which it opens. B goes back to the firmware.
+void chooseDisk() {
+    constexpr int kMaxDisks = 200;
+    if (!storage.mount()) {
+        platform.showPage(kTitle, "Cannot read the SD card", nullptr, {{"B", "Back"}});
+        waitFor(x86::A | x86::B | x86::Start | x86::Select);
+        platform.returnToFirmware();
+    }
+    // In the memory of the PC, which does not run yet
+    uint32_t memorySize = 0;
+    void *memory = x86::ram.idleMemory(memorySize);
+    static_assert(alignof(x86::DiskEntry) <= alignof(const char *));
+    if (memorySize < kMaxDisks * (sizeof(x86::DiskEntry) + sizeof(const char *))) fail("Not enough memory");
+    const char **titles = static_cast<const char **>(memory);
+    x86::DiskEntry *entries = reinterpret_cast<x86::DiskEntry *>(titles + kMaxDisks);
+    int selected = 0;
+    const int count = x86::listDisks(entries, kMaxDisks, selected);
+    if (count == 0) {
+        platform.showPage(kTitle, "Copy .img or .iso files to x86/disks", nullptr, {{"B", "Back"}});
+        waitFor(x86::A | x86::B | x86::Start | x86::Select);
+        platform.returnToFirmware();
+    }
+    for (int i = 0; i < count; ++i) titles[i] = entries[i].title;
+    static char name[sizeof(FILINFO::fname)];
+    while (true) {
+        platform.showList(kTitle, titles, count, selected, {{"A", "Start"}, {"B", "Back"}});
+        const uint8_t key = nextKey();
+        if (key & (x86::B | x86::Select)) platform.returnToFirmware();
+        const int step = key & x86::Up ? -1 : key & x86::Down ? 1 : key & x86::Left ? -x86::Platform::kListRows : key & x86::Right ? x86::Platform::kListRows : 0;
+        if (step) {
+            selected = selected + step < 0 ? 0 : selected + step >= count ? count - 1 : selected + step;
+            continue;
+        }
+        if (!(key & (x86::A | x86::Start))) continue;
+        const char *problem = x86::checkDisk(entries[selected], name, sizeof(name));
+        if (!problem) break;
+        platform.showPage(kTitle, problem, entries[selected].title, {{"B", "Back"}});
+        waitFor(x86::A | x86::B | x86::Start | x86::Select);
+    }
+    x86::rememberDisk(name);
+    if (!storage.openDisk(name)) fail("Cannot open this disk");
 }
 
 // Draws the lines that have changed, one at a time
@@ -202,14 +266,13 @@ bool host_disk_write(uint32_t sector, const uint8_t *data, uint32_t count) { ret
 }
 
 int main() {
-    // The firmware left the id of the chosen disk here, see engine/applink.h
-    const uint32_t diskId = watchdog_hw->scratch[2];
+    // The firmware left the volume here, see engine/applink.h
+    volume = watchdog_hw->scratch[1];
     vreg_set_voltage(VREG_VOLTAGE_1_20);
     sleep_ms(1);
     set_sys_clock_khz(266 * 1000, true);
     platform.init();
-    if (!storage.mount()) fail("Cannot read the SD card");
-    if (!storage.openDisk(diskId)) fail("Cannot open this disk");
+    chooseDisk();
     platform.showPage(kTitle, storage.diskName(), x86::RamPager::hasFile() ? "Starting" : "Preparing the memory, only this time", {});
     x86::ram.setSpare(&spareFlash);
     // The saved state is only valid for the same version of this program
@@ -238,5 +301,5 @@ int main() {
         okay = x86::ram.close(state, stateSize, storage.stamp() ^ x86::programChecksum());
     } else okay = x86::ram.close();
     if (!okay) fail("Cannot write to the SD card");
-    platform.returnToFirmware();
+    platform.restart(volume);
 }

@@ -115,6 +115,14 @@ int main(int argc, char **argv) {
     save("leave");
     platform.showPage("PC Emulator", "Cannot write to the SD card", nullptr, {{"B", "Back"}});
     save("problem");
+    // The list of disks keeps the selected one in the middle, and cuts long names
+    const char *disks[] = {"Alpine Linux (virt 3.25.1)", "DOS 6.22", "ELKS", "FreeDOS with a very long name that does not fit at all", "Linux",
+        "Minix", "Ubuntu", "Windows 3.1", "Xenix"};
+    platform.showList("PC Emulator", disks, 9, 3, {{"A", "Start"}, {"B", "Back"}});
+    save("disks");
+    for (int y = 0; y < 240; ++y) CHECK(pixels[y][313] == pixels[0][319] || (y >= 110 && y < 136)); // Only the selected row reaches the right
+    platform.showList("PC Emulator", disks, 1, 0, {{"A", "Start"}, {"B", "Back"}});
+    platform.showList("PC Emulator", disks, 9, 8, {{"A", "Start"}, {"B", "Back"}});
     for (int y = 0; y < 220; ++y) { uint16_t colors[320]; for (int x = 0; x < 320; ++x) colors[x] = x * 8 ^ y; platform.showLine(y, colors); }
     platform.showHints({{"Start", "Zoom"}, {"Select", "Keys"}, {"Hold Select", "Leave"}});
     save("picture");
@@ -122,5 +130,6 @@ int main(int argc, char **argv) {
     checkHints({{"B", "Delete"}, {"Start", "Enter"}, {"Select", "Mouse"}});
     checkHints({{"Start", "Zoom"}, {"Select", "Keys"}, {"Hold Select", "Leave"}});
     checkHints({{"A", "Yes"}, {"B", "No"}, {"Start", "Back to the PC"}});
+    checkHints({{"A", "Start"}, {"B", "Back"}});
     std::puts("Screens of the PC passed");
 }

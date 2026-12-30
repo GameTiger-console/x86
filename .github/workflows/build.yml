@@ -24,6 +24,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+          sudo apt-get install -y python3-pil python3-numpy # For the icons, in sdk/tools/pack.py
       - name: Run tests
         run: tests/run.sh
       - name: Fetch Pico SDK

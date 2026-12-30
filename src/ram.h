@@ -60,6 +60,8 @@ public:
     // With a state, it goes on with the old contents if the id and the size are the same. The
     // state is only valid if resumed says so.
     bool open(uint32_t diskId, void *state = nullptr, uint32_t stateSize = 0);
+    // The memory for its pages, which something else can use until it opens. The heap is small.
+    void *idleMemory(uint32_t &size) { size = opened_ ? 0 : sizeof(data_); return opened_ ? nullptr : data_; }
     bool resumed() const { return resumed_; }
 
     // Within one page

@@ -17,19 +17,10 @@ bool Storage::mount() {
         emptyOrExists(kDiskDir) && emptyOrExists(kTempDir);
 }
 
-bool Storage::openDisk(uint32_t id) {
+bool Storage::openDisk(const char *name) {
     closeDisk();
-    // Too large for the stack
-    static DIR directory;
-    static FILINFO info;
-    if (f_opendir(&directory, kDiskDir) != FR_OK) return false;
-    bool found = false;
-    while (!found && f_readdir(&directory, &info) == FR_OK && info.fname[0]) {
-        std::snprintf(path_, sizeof(path_), "%s/%s", kDiskDir, info.fname);
-        found = !(info.fattrib & AM_DIR) && crc32(reinterpret_cast<const uint8_t *>(path_), std::strlen(path_)) == id;
-    }
-    f_closedir(&directory);
-    if (!found || f_open(&disk_, path_, FA_READ | FA_WRITE) != FR_OK) return false;
+    if (std::snprintf(path_, sizeof(path_), "%s/%s", kDiskDir, name) >= static_cast<int>(sizeof(path_)) ||
+        f_open(&disk_, path_, FA_READ | FA_WRITE) != FR_OK) return false;
     diskOpen_ = true;
     const FSIZE_t size = f_size(&disk_);
     if (size < 512 || size % 512) { closeDisk(); return false; }
@@ -40,9 +31,9 @@ bool Storage::openDisk(uint32_t id) {
     disk_.cltbl = clusters_;
     if (f_lseek(&disk_, CREATE_LINKMAP) != FR_OK) disk_.cltbl = nullptr;
     // A CD has this in its sector 16, which has 2 KB
-    uint8_t name[8] = {};
+    uint8_t mark[8] = {};
     UINT count = 0;
-    isCd_ = f_lseek(&disk_, 0x8000) == FR_OK && f_read(&disk_, name, sizeof(name), &count) == FR_OK && std::memcmp(name + 1, "CD001", 5) == 0;
+    isCd_ = f_lseek(&disk_, 0x8000) == FR_OK && f_read(&disk_, mark, sizeof(mark), &count) == FR_OK && std::memcmp(mark + 1, "CD001", 5) == 0;
     return true;
 }
 
